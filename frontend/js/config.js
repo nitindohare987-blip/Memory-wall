@@ -12,7 +12,9 @@
 
   const API_BASE_URL =
     window.MEMORY_WALL_API_URL ||
-    (isLocalStatic ? 'http://localhost:5000/api' : '/api');
+    (isLocalStatic
+  ? 'http://localhost:5000/api'
+  : 'https://memory-wall-ve92.onrender.com/api');
 
   window.MW_CONFIG = {
     API_BASE_URL,
