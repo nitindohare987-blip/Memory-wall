@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Memory Wall 2.0 — Keep Moments Worth Returning To</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/gallery.css">
+</head>
+<body>
+  <div id="navbar-mount"></div>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-eyebrow">Digital Memory Archive</div>
+      <h1>Curate your <em>moments</em>, organize by story, share what matters.</h1>
+      <p class="hero-sub">
+        A calm, personal space for photographs and quiet reflections. Save memories privately, group them into albums, or share them on the community wall.
+      </p>
+      <div class="hero-actions">
+        <a href="register.html" class="btn btn-primary btn-lg" id="hero-cta-primary">Start your wall — free</a>
+        <a href="#explore-wall" class="btn btn-secondary btn-lg">Explore public wall</a>
+      </div>
+    </section>
+
+    <section id="explore-wall" aria-label="Public memory gallery">
+      <div class="toolbar">
+        <div class="filter-chips" id="category-chips" role="tablist" aria-label="Filter by category"></div>
+        <div class="toolbar-controls">
+          <div class="search-wrap">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="20" y1="20" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="search" id="search-input" class="search-input" placeholder="Search title, place, story..." aria-label="Search public memories">
+          </div>
+          <select id="sort-select" class="sort-select" aria-label="Sort memories">
+            <option value="newest">Newest</option>
+            <option value="popular">Most liked</option>
+            <option value="date">Memory date</option>
+            <option value="oldest">Oldest</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="results-meta">
+        <span id="results-count">Loading public memories...</span>
+      </div>
+
+      <div class="masonry-grid" id="gallery-grid"></div>
+
+      <div class="empty-state hidden" id="gallery-empty">
+        <img src="assets/empty-frame.svg" alt="">
+        <h3>No memories pinned here yet</h3>
+        <p>The wall is waiting for its first photograph. Try a different filter or share a moment of your own.</p>
+        <button type="button" class="btn btn-primary" id="empty-cta-btn">Create account to share</button>
+      </div>
+
+      <div class="empty-state hidden" id="gallery-error">
+        <h3>Couldn't reach Memory Wall</h3>
+        <p id="gallery-error-msg">Please check that the backend server and MongoDB Atlas are connected.</p>
+        <button type="button" class="btn btn-secondary" id="retry-btn">Try again</button>
+      </div>
+
+      <div class="load-more-wrap hidden" id="load-more-wrap">
+        <button type="button" class="btn btn-secondary btn-lg" id="load-more-btn">Load more memories</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span><strong>Memory Wall 2.0</strong> — Personal digital memory sharing platform</span>
+      <div class="footer-links">
+        <a href="index.html">Explore</a>
+        <a href="dashboard.html">My Wall</a>
+        <a href="albums.html">Albums</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/memoryModal.js"></script>
+  <script src="js/lightbox.js"></script>
+  <script src="js/gallery.js"></script>
+</body>
+</html>

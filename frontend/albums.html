@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Albums — Memory Wall 2.0</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/gallery.css">
+  <link rel="stylesheet" href="css/albums.css">
+</head>
+<body>
+  <div id="navbar-mount"></div>
+
+  <main class="container">
+    <!-- Albums List View -->
+    <div id="albums-list-view">
+      <section class="page-header">
+        <div>
+          <h1>Your Albums</h1>
+          <p>Group related photographs into thoughtful chapters — trips, celebrations, everyday calm, or study years.</p>
+        </div>
+        <button type="button" class="btn btn-primary btn-lg" id="new-album-btn">+ Create album</button>
+      </section>
+
+      <div class="toolbar" style="border-bottom:none;padding-bottom:0.6rem;">
+        <div class="filter-chips" id="album-category-chips"></div>
+      </div>
+
+      <div class="albums-grid" id="albums-grid"></div>
+
+      <div class="empty-state hidden" id="albums-empty">
+        <img src="assets/empty-frame.svg" alt="">
+        <h3>No albums yet</h3>
+        <p>Create your first album to organize memories by trip, season, or category.</p>
+        <button type="button" class="btn btn-primary" id="empty-album-btn">+ Create your first album</button>
+      </div>
+    </div>
+
+    <!-- Single Album Detail View -->
+    <div id="album-detail-view" class="hidden">
+      <div class="album-detail-banner">
+        <div>
+          <button type="button" class="back-link" id="back-to-albums">← Back to all albums</button>
+          <div style="display:flex;align-items:center;gap:0.55rem;margin-bottom:0.45rem;">
+            <span class="pill pill-accent" id="detail-category"></span>
+            <span class="album-count" id="detail-count"></span>
+          </div>
+          <h1 style="font-family:var(--font-display);font-size:clamp(1.8rem,3.5vw,2.4rem);font-weight:600;letter-spacing:-0.02em;" id="detail-title"></h1>
+          <p class="text-muted mt-1" id="detail-desc"></p>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:0.55rem;">
+          <button type="button" class="btn btn-secondary" id="add-existing-btn">+ Add existing</button>
+          <button type="button" class="btn btn-primary" id="detail-upload-btn">+ Upload here</button>
+          <button type="button" class="btn btn-danger" id="detail-delete-btn">Delete album</button>
+        </div>
+      </div>
+
+      <div class="masonry-grid" id="detail-grid"></div>
+
+      <div class="empty-state hidden" id="detail-empty">
+        <img src="assets/empty-frame.svg" alt="">
+        <h3>This album is empty</h3>
+        <p>Upload a new photo directly into this album or add existing memories from your library.</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- Create Album Modal -->
+  <div class="modal-backdrop" id="album-modal">
+    <div class="modal-dialog" style="max-width:460px;" role="dialog" aria-modal="true" aria-labelledby="am-title">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="am-title">Create Album</h2>
+          <p class="modal-subtitle">Give your collection a name and category.</p>
+        </div>
+        <button type="button" class="modal-close" data-am-close aria-label="Close">✕</button>
+      </div>
+      <form id="album-form" novalidate>
+        <div class="form-error" id="album-error"></div>
+        <div class="form-group">
+          <label class="form-label" for="album-title-input">Album Title *</label>
+          <input type="text" id="album-title-input" class="form-control" maxlength="60" placeholder="e.g. Monsoon Trip 2026" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="album-category-input">Category</label>
+          <select id="album-category-input" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="album-desc-input">Description (optional)</label>
+          <textarea id="album-desc-input" class="form-control" maxlength="300" placeholder="A short note about what belongs in this album..."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-am-close>Cancel</button>
+          <button type="submit" class="btn btn-primary" id="album-submit">Create album</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Existing Memory Picker Modal -->
+  <div class="modal-backdrop" id="picker-modal">
+    <div class="modal-dialog" style="max-width:560px;" role="dialog" aria-modal="true" aria-labelledby="pk-title">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="pk-title">Add Existing Memory</h2>
+          <p class="modal-subtitle">Select any memory from your wall to move into this album.</p>
+        </div>
+        <button type="button" class="modal-close" data-pk-close aria-label="Close">✕</button>
+      </div>
+      <div class="picker-grid" id="picker-grid"></div>
+      <p class="text-muted hidden" id="picker-empty" style="text-align:center;padding:2rem 0;">All of your memories are already in this album, or you haven't uploaded any yet.</p>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-pk-close>Done</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span><strong>Memory Wall 2.0</strong> — Personal digital memory sharing platform</span>
+      <div class="footer-links">
+        <a href="index.html">Explore</a>
+        <a href="dashboard.html">My Wall</a>
+        <a href="albums.html">Albums</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/memoryModal.js"></script>
+  <script src="js/lightbox.js"></script>
+  <script src="js/albums.js"></script>
+</body>
+</html>

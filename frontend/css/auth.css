@@ -1,0 +1,260 @@
+/* ============================================================
+   Editorial Split Auth Pages (Login & Register)
+   ============================================================ */
+
+.auth-page {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 960px) {
+  .auth-page {
+    grid-template-columns: 1.05fr 1fr;
+  }
+}
+
+.auth-visual {
+  display: none;
+  position: relative;
+  background: #231e18;
+  color: #faf7f2;
+  padding: 3rem;
+  overflow: hidden;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+@media (min-width: 960px) {
+  .auth-visual {
+    display: flex;
+  }
+}
+
+.auth-visual::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(184, 90, 58, 0.34) 0%, transparent 48%),
+    radial-gradient(circle at 80% 80%, rgba(62, 102, 85, 0.28) 0%, transparent 48%);
+  pointer-events: none;
+}
+
+.auth-visual-top,
+.auth-visual-bottom,
+.polaroid-collage {
+  position: relative;
+  z-index: 1;
+}
+
+.auth-visual .brand {
+  color: #faf7f2;
+}
+
+/* Tactile decorative polaroid collage (pure CSS artwork, zero fake backend data) */
+.polaroid-collage {
+  position: relative;
+  height: 360px;
+  max-width: 440px;
+  margin: 2rem auto;
+  width: 100%;
+}
+
+.polaroid-art {
+  position: absolute;
+  background: #faf7f2;
+  padding: 0.7rem 0.7rem 2.3rem;
+  border-radius: 6px;
+  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.34);
+  transition: transform 0.6s var(--ease);
+}
+
+.polaroid-frame {
+  width: 100%;
+  height: 100%;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.polaroid-1 {
+  width: 220px;
+  height: 250px;
+  top: 10px;
+  left: 16px;
+  transform: rotate(-7deg);
+}
+
+.polaroid-1 .polaroid-frame {
+  background: linear-gradient(155deg, #d6936c 0%, #9b4f38 48%, #3c2920 100%);
+  position: relative;
+}
+
+.polaroid-1 .polaroid-frame::after {
+  content: '';
+  position: absolute;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fde7c7 0%, #e5a87a 65%, transparent 72%);
+  top: 28px;
+  right: 26px;
+}
+
+.polaroid-2 {
+  width: 210px;
+  height: 240px;
+  bottom: 12px;
+  right: 12px;
+  transform: rotate(6deg);
+}
+
+.polaroid-2 .polaroid-frame {
+  background: linear-gradient(160deg, #98b4a5 0%, #4e7766 52%, #243830 100%);
+  position: relative;
+}
+
+.polaroid-2 .polaroid-frame::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 45%;
+  background: linear-gradient(180deg, rgba(250, 247, 242, 0.14), rgba(15, 25, 21, 0.5));
+  clip-path: polygon(0 45%, 28% 15%, 56% 50%, 80% 10%, 100% 38%, 100% 100%, 0 100%);
+}
+
+.polaroid-3 {
+  width: 148px;
+  height: 165px;
+  top: 90px;
+  left: 50%;
+  margin-left: -74px;
+  transform: rotate(-1.5deg);
+  z-index: 3;
+}
+
+.polaroid-3 .polaroid-frame {
+  background: linear-gradient(145deg, #eadbc4 0%, #ccb290 50%, #7d6245 100%);
+  position: relative;
+}
+
+.polaroid-3 .polaroid-frame::after {
+  content: '';
+  position: absolute;
+  inset: 18px;
+  border-radius: 50% 50% 6px 6px;
+  border: 1.5px solid rgba(250, 247, 242, 0.55);
+}
+
+.polaroid-collage:hover .polaroid-1 { transform: rotate(-10deg) translate(-8px, -6px); }
+.polaroid-collage:hover .polaroid-2 { transform: rotate(9deg) translate(8px, 6px); }
+.polaroid-collage:hover .polaroid-3 { transform: rotate(0deg) scale(1.04); }
+
+.auth-visual-quote {
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  max-width: 440px;
+  margin-bottom: 0.7rem;
+}
+
+.auth-visual-quote em {
+  font-style: italic;
+  color: #e6a88c;
+}
+
+.auth-visual-caption {
+  color: rgba(250, 247, 242, 0.68);
+  font-size: 0.92rem;
+}
+
+/* Right Form Column */
+.auth-form-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 2rem 1.25rem 3rem;
+}
+
+@media (min-width: 600px) {
+  .auth-form-side {
+    padding: 3rem 2.5rem;
+  }
+}
+
+.auth-top-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 440px;
+  width: 100%;
+  margin: 0 auto 2rem;
+}
+
+@media (min-width: 960px) {
+  .auth-top-link .mobile-brand {
+    visibility: hidden;
+  }
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+.auth-card h1 {
+  font-family: var(--font-display);
+  font-size: 2.15rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  margin-bottom: 0.45rem;
+}
+
+.auth-card .lead {
+  color: var(--ink-muted);
+  font-size: 0.95rem;
+  margin-bottom: 1.9rem;
+}
+
+.auth-footer-switch {
+  margin-top: 1.6rem;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.auth-footer-switch a {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.auth-footer-switch a:hover {
+  text-decoration: underline;
+}
+
+.password-wrap {
+  position: relative;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 0.7rem;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: none;
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+  padding: 0.25rem 0.4rem;
+}
+
+.password-toggle:hover {
+  color: var(--ink);
+}

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Wall — Memory Wall 2.0</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/gallery.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body>
+  <div id="navbar-mount"></div>
+
+  <main class="container">
+    <!-- Profile Header -->
+    <section class="dashboard-hero">
+      <div class="profile-header">
+        <div class="profile-identity">
+          <div class="profile-avatar" id="profile-avatar">—</div>
+          <div>
+            <h1 class="profile-name" id="profile-name">Loading profile...</h1>
+            <div class="profile-handle" id="profile-handle"></div>
+            <p class="profile-bio" id="profile-bio"></p>
+          </div>
+        </div>
+        <div class="profile-actions">
+          <button type="button" class="btn btn-secondary" id="edit-profile-btn">Edit profile</button>
+          <a href="albums.html" class="btn btn-secondary">Manage albums</a>
+          <button type="button" class="btn btn-primary" id="dash-upload-btn">+ Upload memory</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Metrics -->
+    <section class="metrics-grid" aria-label="Account summary">
+      <div class="metric-card">
+        <div class="metric-label">Total Memories</div>
+        <div class="metric-value" id="stat-memories">0</div>
+        <div class="metric-sub" id="stat-memories-sub">0 public · 0 private</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Albums</div>
+        <div class="metric-value" id="stat-albums">0</div>
+        <div class="metric-sub">Curated collections</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Likes Received</div>
+        <div class="metric-value" id="stat-likes">0</div>
+        <div class="metric-sub">Across shared moments</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Publicly Shared</div>
+        <div class="metric-value" id="stat-public">0</div>
+        <div class="metric-sub">Visible on Explore wall</div>
+      </div>
+    </section>
+
+    <!-- Recently Uploaded -->
+    <section id="recent-section" class="hidden">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Recently Uploaded</h2>
+          <p class="section-subtitle">Your latest saved photographs</p>
+        </div>
+      </div>
+      <div class="recent-strip" id="recent-strip"></div>
+    </section>
+
+    <!-- Full Personal Library -->
+    <section aria-label="All my memories">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">My Memory Library</h2>
+          <p class="section-subtitle">Click any memory to view details, edit, add comments, or delete.</p>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:0.65rem;align-items:center;">
+          <div class="tabs" role="tablist">
+            <button type="button" class="tab-btn active" data-vis="all">All</button>
+            <button type="button" class="tab-btn" data-vis="public">Public</button>
+            <button type="button" class="tab-btn" data-vis="private">Private</button>
+          </div>
+          <div class="search-wrap" style="min-width:190px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="20" y1="20" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="search" id="my-search-input" class="search-input" placeholder="Search your wall..." aria-label="Search my memories">
+          </div>
+        </div>
+      </div>
+
+      <div class="masonry-grid" id="my-memories-grid"></div>
+
+      <div class="empty-state hidden" id="my-memories-empty">
+        <img src="assets/empty-frame.svg" alt="">
+        <h3>Your personal wall is empty</h3>
+        <p>Upload your first photograph to start building your private or public memory archive.</p>
+        <button type="button" class="btn btn-primary" id="empty-upload-btn">+ Upload your first memory</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Edit Profile Modal -->
+  <div class="modal-backdrop" id="profile-modal">
+    <div class="modal-dialog" style="max-width:460px;" role="dialog" aria-modal="true" aria-labelledby="pf-title">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="pf-title">Edit Profile</h2>
+          <p class="modal-subtitle">Update your display name, bio, or avatar photo.</p>
+        </div>
+        <button type="button" class="modal-close" data-pf-close aria-label="Close">✕</button>
+      </div>
+      <form id="profile-form" novalidate>
+        <div class="form-error" id="profile-error"></div>
+        <div class="form-group">
+          <label class="form-label" for="pf-name">Full Name</label>
+          <input type="text" id="pf-name" class="form-control" maxlength="60" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pf-bio">Bio</label>
+          <textarea id="pf-bio" class="form-control" maxlength="220" placeholder="Tell others a little about the moments you capture..."></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pf-avatar">
+            <span>Profile Photo</span>
+            <span class="form-hint">Optional · max 5MB</span>
+          </label>
+          <input type="file" id="pf-avatar" class="form-control" accept="image/jpeg,image/png,image/webp,image/gif">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-pf-close>Cancel</button>
+          <button type="submit" class="btn btn-primary" id="profile-submit">Save profile</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span><strong>Memory Wall 2.0</strong> — Personal digital memory sharing platform</span>
+      <div class="footer-links">
+        <a href="index.html">Explore</a>
+        <a href="dashboard.html">My Wall</a>
+        <a href="albums.html">Albums</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/memoryModal.js"></script>
+  <script src="js/lightbox.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>
