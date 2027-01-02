@@ -21,10 +21,10 @@
 
 .page-header h1 {
   font-family: var(--font-display);
-  font-size: clamp(2rem, 4vw, 2.8rem);
-  font-weight: 600;
-  letter-spacing: -0.025em;
-  line-height: 1.1;
+  font-size: clamp(1.9rem, 3.4vw, 2.5rem);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.18;
 }
 
 .page-header p {
@@ -47,17 +47,16 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   overflow: hidden;
-  box-shadow: var(--shadow-xs);
   cursor: pointer;
-  transition: transform 0.28s var(--ease), box-shadow 0.28s var(--ease), border-color 0.28s;
+  transition: transform 0.24s var(--ease), border-color 0.24s var(--ease), background-color 0.24s var(--ease);
   display: flex;
   flex-direction: column;
 }
 
 .album-card:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
   border-color: var(--border-strong);
+  background: var(--surface-hover);
 }
 
 /* 3-Photo Editorial Collage Cover */
@@ -105,10 +104,11 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
+  gap: 0.45rem;
   color: var(--ink-muted);
   font-size: 0.82rem;
-  background: linear-gradient(145deg, #f3ede3 0%, #eae1d3 100%);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
 }
 
 .album-body {
@@ -134,10 +134,10 @@
 
 .album-title {
   font-family: var(--font-display);
-  font-size: 1.22rem;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  line-height: 1.25;
+  font-size: 1.24rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.28;
   margin-bottom: 0.25rem;
 }
 
@@ -157,8 +157,8 @@
   justify-content: flex-end;
   gap: 0.35rem;
   margin-top: 0.85rem;
-  padding-top: 0.7rem;
-  border-top: 1px solid #f0e9de;
+  padding-top: 0.72rem;
+  border-top: 1px solid var(--border);
 }
 
 /* Album Detail View */
@@ -194,7 +194,7 @@
 }
 
 .back-link:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 /* Assign Memories Picker Modal */
@@ -213,12 +213,12 @@
   overflow: hidden;
   background: var(--surface-elevated);
   cursor: pointer;
-  transition: border-color 0.2s, transform 0.15s;
+  transition: border-color 0.18s, background-color 0.18s;
 }
 
 .picker-item:hover {
   border-color: var(--accent);
-  transform: translateY(-2px);
+  background: var(--surface-hover);
 }
 
 .picker-item img {
