@@ -39,7 +39,9 @@ const errorHandler = (err, req, res, next) => {
   if (err.name === 'MulterError') {
     statusCode = 400;
     if (err.code === 'LIMIT_FILE_SIZE') {
-      message = 'Image file is too large. Maximum allowed size is 5MB.';
+      message = 'Each image file must be 5MB or smaller.';
+    } else if (err.code === 'LIMIT_FILE_COUNT' || err.code === 'LIMIT_UNEXPECTED_FILE') {
+      message = 'You can upload up to 10 photos per memory.';
     } else {
       message = err.message;
     }

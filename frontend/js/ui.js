@@ -184,6 +184,18 @@
         </div>`
       : '';
 
+    const photoCount = Number(m.imageCount || (Array.isArray(m.images) ? m.images.length : 1));
+    const countBadgeHtml =
+      photoCount > 1
+        ? `<span class="memory-count-badge" aria-label="${photoCount} photos" title="${photoCount} photos">
+            <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <rect x="2" y="2" width="9" height="9" rx="1.6"></rect>
+              <path d="M5.5 14H12.5A1.5 1.5 0 0 0 14 12.5V5.5"></path>
+            </svg>
+            <span>${photoCount}</span>
+          </span>`
+        : '';
+
     return `
       <article class="memory-card" data-memory-id="${escHtml(m.id)}">
         <div class="memory-media" ${aspectHint}>
@@ -192,6 +204,7 @@
             ${visBadge}
             <span class="memory-mood" title="Mood">${escHtml(m.mood || '📸')}</span>
           </div>
+          ${countBadgeHtml}
         </div>
         <div class="memory-content">
           <h3 class="memory-title">${escHtml(m.title)}</h3>
@@ -221,9 +234,11 @@
 
   async function confirmAndDeleteMemory(memory, { triggerBtn = null, siblingBtn = null, onDeleted = null } = {}) {
     if (!memory?.id) return false;
+    const count = Number(memory.imageCount || (Array.isArray(memory.images) ? memory.images.length : 1));
+    const photoText = count > 1 ? `all ${count} Cloudinary photos` : 'its Cloudinary photo';
     const confirmed = await showConfirm({
       title: 'Delete this memory?',
-      message: `"${memory.title || 'This memory'}" and its Cloudinary photo will be permanently deleted, along with all comments.`,
+      message: `"${memory.title || 'This memory'}" and ${photoText} will be permanently deleted, along with all comments.`,
       confirmText: 'Delete permanently',
     });
     if (!confirmed) return false;

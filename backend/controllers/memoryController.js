@@ -4,6 +4,7 @@ const Album = require('../models/Album');
 const Comment = require('../models/Comment');
 const asyncHandler = require('../utils/asyncHandler');
 const { uploadImageBuffer, deleteImage } = require('../config/cloudinary');
+const { MAX_PHOTOS_PER_MEMORY } = require('../middleware/uploadMiddleware');
 
 const parseBoolean = (val, fallback = true) => {
   if (val === undefined || val === null || val === '') return fallback;
@@ -11,19 +12,135 @@ const parseBoolean = (val, fallback = true) => {
   return String(val).toLowerCase() === 'true';
 };
 
+/**
+ * Normalize a memory's image list, maintaining full backward compatibility
+ * with existing single-photo documents where `images` is empty or absent.
+ */
+const normalizeMemoryImages = (m) => {
+  if (Array.isArray(m.images) && m.images.length > 0) {
+    return m.images
+      .filter((img) => img && img.url && img.publicId)
+      .map((img) => ({
+        url: img.url,
+        publicId: img.publicId,
+        width: img.width || 0,
+        height: img.height || 0,
+      }));
+  }
+  if (m.imageUrl && m.imagePublicId) {
+    return [
+      {
+        url: m.imageUrl,
+        publicId: m.imagePublicId,
+        width: m.imageWidth || 0,
+        height: m.imageHeight || 0,
+      },
+    ];
+  }
+  return [];
+};
+
+const clampCoverIndex = (idx, length) => {
+  if (!length) return 0;
+  const n = Number.parseInt(idx, 10);
+  if (Number.isNaN(n) || n < 0) return 0;
+  return Math.min(n, length - 1);
+};
+
+/**
+ * Collect uploaded image files from either `images` (multi-photo) or legacy `image`.
+ */
+const collectUploadedFiles = (req) => {
+  const multi = Array.isArray(req.files?.images) ? req.files.images : [];
+  const singleField = Array.isArray(req.files?.image) ? req.files.image : [];
+  const legacySingle = req.file ? [req.file] : [];
+  return {
+    files: [...multi, ...singleField, ...legacySingle],
+    isLegacySingleReplace: multi.length === 0 && (singleField.length === 1 || legacySingle.length === 1),
+  };
+};
+
+const parseRemovePublicIds = (raw) => {
+  if (!raw) return [];
+  if (Array.isArray(raw)) {
+    return [...new Set(raw.filter((item) => typeof item === 'string' && item.trim()).map((s) => s.trim()))];
+  }
+  if (typeof raw === 'string') {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return [...new Set(parsed.filter((item) => typeof item === 'string' && item.trim()).map((s) => s.trim()))];
+      }
+    } catch (_) {
+      return [];
+    }
+  }
+  return [];
+};
+
+/**
+ * Upload multiple image buffers sequentially with rollback if any upload fails.
+ */
+const uploadImagesSafely = async (files) => {
+  const uploaded = [];
+  try {
+    for (const file of files) {
+      const result = await uploadImageBuffer(file.buffer, 'memory-wall-2/memories');
+      uploaded.push({
+        url: result.url,
+        publicId: result.publicId,
+        width: result.width || 0,
+        height: result.height || 0,
+      });
+    }
+    return uploaded;
+  } catch (error) {
+    if (uploaded.length > 0) {
+      await Promise.all(uploaded.map((img) => deleteImage(img.publicId)));
+    }
+    throw error;
+  }
+};
+
+const deleteImagesSafely = async (publicIds) => {
+  const unique = [...new Set(publicIds.filter((id) => typeof id === 'string' && id.trim()))];
+  if (!unique.length) return { deletedCount: 0, total: 0 };
+  const results = await Promise.all(unique.map((id) => deleteImage(id)));
+  const deletedCount = results.filter((r) => r && r.deleted).length;
+  return { deletedCount, total: unique.length };
+};
+
 const formatMemory = (memoryDoc, viewerId = null, commentsCountMap = {}) => {
   const m = memoryDoc.toObject ? memoryDoc.toObject() : memoryDoc;
   const ownerId = m.user && m.user._id ? String(m.user._id) : String(m.user);
   const viewerStr = viewerId ? String(viewerId) : null;
+  const isOwner = viewerStr ? ownerId === viewerStr : false;
   const likesArr = Array.isArray(m.likes) ? m.likes : [];
+
+  const allImages = normalizeMemoryImages(m);
+  const coverIndex = clampCoverIndex(m.coverImageIndex ?? 0, allImages.length);
+  const coverImage = allImages[coverIndex] || {
+    url: m.imageUrl || '',
+    width: m.imageWidth || 0,
+    height: m.imageHeight || 0,
+  };
 
   return {
     id: m._id,
     title: m.title,
     description: m.description,
-    imageUrl: m.imageUrl,
-    imageWidth: m.imageWidth || 0,
-    imageHeight: m.imageHeight || 0,
+    // Cover image mirrored on top-level fields for full backward compatibility
+    imageUrl: coverImage.url,
+    imageWidth: coverImage.width || 0,
+    imageHeight: coverImage.height || 0,
+    coverIndex,
+    imageCount: allImages.length,
+    // Expose publicId only to the owner for safe editing/removal
+    images: allImages.map((img) =>
+      isOwner
+        ? { url: img.url, publicId: img.publicId, width: img.width || 0, height: img.height || 0 }
+        : { url: img.url, width: img.width || 0, height: img.height || 0 }
+    ),
     location: m.location,
     memoryDate: m.memoryDate,
     category: m.category,
@@ -46,7 +163,7 @@ const formatMemory = (memoryDoc, viewerId = null, commentsCountMap = {}) => {
     likesCount: likesArr.length,
     isLiked: viewerStr ? likesArr.some((id) => String(id) === viewerStr) : false,
     commentsCount: commentsCountMap[String(m._id)] ?? m.commentsCount ?? 0,
-    isOwner: viewerStr ? ownerId === viewerStr : false,
+    isOwner,
     createdAt: m.createdAt,
     updatedAt: m.updatedAt,
   };
@@ -66,7 +183,7 @@ const getCommentsCountMap = async (memoryIds) => {
 };
 
 /**
- * Helper to refresh album cover if empty.
+ * Helper to refresh album cover from latest memory's cover photo.
  */
 const syncAlbumCover = async (albumId) => {
   if (!albumId) return;
@@ -75,15 +192,24 @@ const syncAlbumCover = async (albumId) => {
 };
 
 /**
- * @desc    Create a new memory with Cloudinary image upload
+ * @desc    Create a new memory (1–10 photos) with Cloudinary uploads
  * @route   POST /api/memories
  * @access  Private
  */
 const createMemory = asyncHandler(async (req, res) => {
-  if (!req.file) {
+  const { files } = collectUploadedFiles(req);
+
+  if (files.length === 0) {
     return res.status(400).json({
       success: false,
-      message: 'Please attach an image file for your memory.',
+      message: 'Please attach at least one photo for your memory.',
+    });
+  }
+
+  if (files.length > MAX_PHOTOS_PER_MEMORY) {
+    return res.status(400).json({
+      success: false,
+      message: `You can upload at most ${MAX_PHOTOS_PER_MEMORY} photos per memory.`,
     });
   }
 
@@ -101,7 +227,9 @@ const createMemory = asyncHandler(async (req, res) => {
     validAlbumId = albumDoc._id;
   }
 
-  const uploaded = await uploadImageBuffer(req.file.buffer, 'memory-wall-2/memories');
+  const uploadedImages = await uploadImagesSafely(files);
+  const coverIndex = clampCoverIndex(req.body.coverIndex ?? 0, uploadedImages.length);
+  const cover = uploadedImages[coverIndex];
 
   let memory;
   try {
@@ -109,10 +237,12 @@ const createMemory = asyncHandler(async (req, res) => {
       user: req.user._id,
       title: title.trim(),
       description: (description || '').trim(),
-      imageUrl: uploaded.url,
-      imagePublicId: uploaded.publicId,
-      imageWidth: uploaded.width || 0,
-      imageHeight: uploaded.height || 0,
+      images: uploadedImages,
+      coverImageIndex: coverIndex,
+      imageUrl: cover.url,
+      imagePublicId: cover.publicId,
+      imageWidth: cover.width || 0,
+      imageHeight: cover.height || 0,
       location: (location || '').trim(),
       category: category || 'Everyday',
       mood: mood || '📸',
@@ -122,7 +252,7 @@ const createMemory = asyncHandler(async (req, res) => {
     });
   } catch (dbError) {
     // Prevent orphaned Cloudinary images if database creation fails
-    await deleteImage(uploaded.publicId);
+    await deleteImagesSafely(uploadedImages.map((img) => img.publicId));
     throw dbError;
   }
 
@@ -137,7 +267,10 @@ const createMemory = asyncHandler(async (req, res) => {
 
   res.status(201).json({
     success: true,
-    message: 'Memory created successfully.',
+    message:
+      uploadedImages.length === 1
+        ? 'Memory created successfully.'
+        : `Memory created with ${uploadedImages.length} photos.`,
     memory: formatMemory(memory, req.user._id, {}),
   });
 });
@@ -294,7 +427,8 @@ const getMemoryById = asyncHandler(async (req, res) => {
 });
 
 /**
- * @desc    Update a memory (owner only)
+ * @desc    Update a memory (owner only) — supports adding photos, removing individual photos,
+ *          changing cover photo, and legacy single-photo replacement via `image`.
  * @route   PUT /api/memories/:id
  * @access  Private
  */
@@ -314,18 +448,6 @@ const updateMemory = asyncHandler(async (req, res) => {
 
   const previousAlbumId = memory.album ? String(memory.album) : null;
 
-  if (req.body.title !== undefined) memory.title = req.body.title.trim();
-  if (req.body.description !== undefined) memory.description = req.body.description.trim();
-  if (req.body.location !== undefined) memory.location = req.body.location.trim();
-  if (req.body.category !== undefined) memory.category = req.body.category;
-  if (req.body.mood !== undefined) memory.mood = req.body.mood;
-  if (req.body.memoryDate !== undefined) {
-    memory.memoryDate = req.body.memoryDate ? new Date(req.body.memoryDate) : memory.memoryDate;
-  }
-  if (req.body.isPublic !== undefined) {
-    memory.isPublic = parseBoolean(req.body.isPublic, memory.isPublic);
-  }
-
   if (req.body.album !== undefined) {
     if (!req.body.album) {
       memory.album = null;
@@ -341,33 +463,102 @@ const updateMemory = asyncHandler(async (req, res) => {
     }
   }
 
-  let newUploaded = null;
-  const oldPublicId = memory.imagePublicId;
+  const existingImages = normalizeMemoryImages(memory);
+  const existingPublicIds = new Set(existingImages.map((img) => img.publicId));
+  const previousCoverIdx = clampCoverIndex(memory.coverImageIndex ?? 0, existingImages.length);
+  const previousCoverPublicId = existingImages[previousCoverIdx]?.publicId || memory.imagePublicId;
 
-  if (req.file) {
-    newUploaded = await uploadImageBuffer(req.file.buffer, 'memory-wall-2/memories');
-    memory.imageUrl = newUploaded.url;
-    memory.imagePublicId = newUploaded.publicId;
-    memory.imageWidth = newUploaded.width || 0;
-    memory.imageHeight = newUploaded.height || 0;
+  const { files: incomingFiles, isLegacySingleReplace } = collectUploadedFiles(req);
+  const requestedRemovals = parseRemovePublicIds(req.body.removeImagePublicIds);
+  const removalSet = new Set(requestedRemovals.filter((id) => existingPublicIds.has(id)));
+
+  // Legacy single-file replace: when a caller sends a single file under `image`
+  // with no `images` array and no explicit removal list, replace the current cover photo.
+  const replaceCoverMode =
+    isLegacySingleReplace && requestedRemovals.length === 0 && !req.body.coverPublicId;
+
+  let remainingImages;
+  if (replaceCoverMode) {
+    if (previousCoverPublicId && existingPublicIds.has(previousCoverPublicId)) {
+      removalSet.add(previousCoverPublicId);
+    }
+    remainingImages = existingImages.filter((img) => !removalSet.has(img.publicId));
+  } else {
+    remainingImages = existingImages.filter((img) => !removalSet.has(img.publicId));
   }
+
+  const finalCount = remainingImages.length + incomingFiles.length;
+  if (finalCount < 1) {
+    return res.status(400).json({
+      success: false,
+      message: 'A memory must keep at least one photo.',
+    });
+  }
+  if (finalCount > MAX_PHOTOS_PER_MEMORY) {
+    return res.status(400).json({
+      success: false,
+      message: `A memory can have at most ${MAX_PHOTOS_PER_MEMORY} photos. Remove some existing photos before adding more.`,
+    });
+  }
+
+  // Update metadata fields
+  if (req.body.title !== undefined) memory.title = req.body.title.trim();
+  if (req.body.description !== undefined) memory.description = req.body.description.trim();
+  if (req.body.location !== undefined) memory.location = req.body.location.trim();
+  if (req.body.category !== undefined) memory.category = req.body.category;
+  if (req.body.mood !== undefined) memory.mood = req.body.mood;
+  if (req.body.memoryDate !== undefined) {
+    memory.memoryDate = req.body.memoryDate ? new Date(req.body.memoryDate) : memory.memoryDate;
+  }
+  if (req.body.isPublic !== undefined) {
+    memory.isPublic = parseBoolean(req.body.isPublic, memory.isPublic);
+  }
+
+  // Upload new images (with automatic rollback if any single upload fails)
+  const newlyUploaded = incomingFiles.length > 0 ? await uploadImagesSafely(incomingFiles) : [];
+
+  const finalImages = replaceCoverMode
+    ? [...newlyUploaded, ...remainingImages]
+    : [...remainingImages, ...newlyUploaded];
+
+  // Resolve cover image index
+  let nextCoverIndex = 0;
+  if (req.body.coverPublicId) {
+    const matchIdx = finalImages.findIndex((img) => img.publicId === req.body.coverPublicId);
+    if (matchIdx !== -1) {
+      nextCoverIndex = matchIdx;
+    } else if (req.body.coverIndex !== undefined && req.body.coverIndex !== '') {
+      nextCoverIndex = clampCoverIndex(req.body.coverIndex, finalImages.length);
+    }
+  } else if (req.body.coverIndex !== undefined && req.body.coverIndex !== '') {
+    nextCoverIndex = clampCoverIndex(req.body.coverIndex, finalImages.length);
+  } else if (!replaceCoverMode && previousCoverPublicId) {
+    const retainedIdx = finalImages.findIndex((img) => img.publicId === previousCoverPublicId);
+    nextCoverIndex = retainedIdx !== -1 ? retainedIdx : 0;
+  }
+
+  const cover = finalImages[nextCoverIndex];
+  memory.images = finalImages;
+  memory.coverImageIndex = nextCoverIndex;
+  memory.imageUrl = cover.url;
+  memory.imagePublicId = cover.publicId;
+  memory.imageWidth = cover.width || 0;
+  memory.imageHeight = cover.height || 0;
 
   try {
     await memory.save();
   } catch (dbError) {
-    // Save failed: clean up the newly uploaded orphan while keeping the old image intact
-    if (newUploaded?.publicId) {
-      await deleteImage(newUploaded.publicId);
+    // Save failed: clean up ONLY newly uploaded orphans while keeping all existing photos intact
+    if (newlyUploaded.length > 0) {
+      await deleteImagesSafely(newlyUploaded.map((img) => img.publicId));
     }
     throw dbError;
   }
 
-  // Only delete the old Cloudinary asset AFTER the new URL/publicId are safely persisted
-  let previousImageDeleted = false;
-  if (newUploaded && oldPublicId && oldPublicId !== newUploaded.publicId) {
-    const deleteResult = await deleteImage(oldPublicId);
-    previousImageDeleted = deleteResult.deleted;
-  }
+  // Only delete removed Cloudinary assets AFTER the DB save succeeds
+  const finalPublicIdSet = new Set(finalImages.map((img) => img.publicId));
+  const publicIdsToDelete = [...removalSet].filter((id) => !finalPublicIdSet.has(id));
+  const deleteResult = await deleteImagesSafely(publicIdsToDelete);
 
   const newAlbumId = memory.album ? String(memory.album) : null;
   if (previousAlbumId && previousAlbumId !== newAlbumId) {
@@ -386,17 +577,25 @@ const updateMemory = asyncHandler(async (req, res) => {
 
   res.status(200).json({
     success: true,
-    message: newUploaded
-      ? 'Memory and photo updated successfully.'
-      : 'Memory updated successfully.',
-    imageReplaced: Boolean(newUploaded),
-    previousImageDeleted,
+    message:
+      newlyUploaded.length > 0 && publicIdsToDelete.length > 0
+        ? 'Memory and photos updated successfully.'
+        : newlyUploaded.length > 0
+          ? `Memory updated with ${newlyUploaded.length} new ${newlyUploaded.length === 1 ? 'photo' : 'photos'}.`
+          : publicIdsToDelete.length > 0
+            ? 'Memory updated and removed photos cleaned up.'
+            : 'Memory updated successfully.',
+    addedCount: newlyUploaded.length,
+    removedCount: publicIdsToDelete.length,
+    imageReplaced: Boolean(newlyUploaded.length > 0 && publicIdsToDelete.length > 0),
+    previousImageDeleted: deleteResult.deletedCount > 0,
+    previousImagesDeleted: deleteResult.deletedCount,
     memory: formatMemory(memory, req.user._id, countMap),
   });
 });
 
 /**
- * @desc    Delete a memory (owner only) and remove Cloudinary image + comments
+ * @desc    Delete a memory (owner only) and remove all Cloudinary images + comments
  * @route   DELETE /api/memories/:id
  * @access  Private
  */
@@ -415,7 +614,10 @@ const deleteMemory = asyncHandler(async (req, res) => {
   }
 
   const albumId = memory.album;
-  const publicId = memory.imagePublicId;
+  const allPublicIds = normalizeMemoryImages(memory).map((img) => img.publicId);
+  if (memory.imagePublicId && !allPublicIds.includes(memory.imagePublicId)) {
+    allPublicIds.push(memory.imagePublicId);
+  }
 
   await Promise.all([
     Comment.deleteMany({ memory: memory._id }),
@@ -426,15 +628,14 @@ const deleteMemory = asyncHandler(async (req, res) => {
     await syncAlbumCover(albumId);
   }
 
-  const imageDeleteResult = publicId
-    ? await deleteImage(publicId)
-    : { deleted: false, result: 'no_image' };
+  const deleteResult = await deleteImagesSafely(allPublicIds);
 
   res.status(200).json({
     success: true,
     message: 'Memory deleted successfully.',
     deletedId: memory._id,
-    imageDeleted: imageDeleteResult.deleted,
+    imageDeleted: deleteResult.deletedCount > 0,
+    imagesDeleted: deleteResult.deletedCount,
   });
 });
 
@@ -488,5 +689,6 @@ module.exports = {
   deleteMemory,
   toggleLike,
   formatMemory,
+  normalizeMemoryImages,
   syncAlbumCover,
 };

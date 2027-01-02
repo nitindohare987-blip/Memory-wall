@@ -1,6 +1,28 @@
 const mongoose = require('mongoose');
 const { CATEGORIES } = require('../utils/validators');
 
+const memoryImageSchema = new mongoose.Schema(
+  {
+    url: {
+      type: String,
+      required: true,
+    },
+    publicId: {
+      type: String,
+      required: true,
+    },
+    width: {
+      type: Number,
+      default: 0,
+    },
+    height: {
+      type: Number,
+      default: 0,
+    },
+  },
+  { _id: false }
+);
+
 const memorySchema = new mongoose.Schema(
   {
     user: {
@@ -22,6 +44,18 @@ const memorySchema = new mongoose.Schema(
       maxlength: 1200,
       default: '',
     },
+    // Multi-photo support (ordered array of uploaded Cloudinary images)
+    images: {
+      type: [memoryImageSchema],
+      default: [],
+    },
+    coverImageIndex: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    // Kept in sync with the selected cover photo for backward compatibility
+    // with existing single-photo memories, albums, and dashboard queries.
     imageUrl: {
       type: String,
       required: [true, 'Image URL is required'],

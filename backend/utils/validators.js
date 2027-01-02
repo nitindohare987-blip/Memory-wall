@@ -111,6 +111,10 @@ const createMemoryRules = [
     .optional()
     .isIn(['true', 'false', true, false])
     .withMessage('isPublic must be true or false'),
+  body('coverIndex')
+    .optional({ checkFalsy: true })
+    .isInt({ min: 0, max: 9 })
+    .withMessage('Cover photo index must be between 0 and 9'),
 ];
 
 const updateMemoryRules = [
@@ -153,6 +157,31 @@ const updateMemoryRules = [
     .optional()
     .isIn(['true', 'false', true, false])
     .withMessage('isPublic must be true or false'),
+  body('coverIndex')
+    .optional({ checkFalsy: true })
+    .isInt({ min: 0, max: 9 })
+    .withMessage('Cover photo index must be between 0 and 9'),
+  body('coverPublicId')
+    .optional({ checkFalsy: true })
+    .isString()
+    .trim()
+    .isLength({ max: 240 })
+    .withMessage('Invalid cover image reference'),
+  body('removeImagePublicIds')
+    .optional({ checkFalsy: true })
+    .custom((val) => {
+      if (Array.isArray(val)) return val.every((item) => typeof item === 'string');
+      if (typeof val === 'string') {
+        try {
+          const parsed = JSON.parse(val);
+          return Array.isArray(parsed) && parsed.every((item) => typeof item === 'string');
+        } catch (_) {
+          return false;
+        }
+      }
+      return false;
+    })
+    .withMessage('Invalid removeImagePublicIds payload'),
 ];
 
 const createAlbumRules = [

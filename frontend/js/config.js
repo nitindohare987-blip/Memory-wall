@@ -20,6 +20,9 @@
     API_BASE_URL,
     TOKEN_KEY: 'mw_token_v2',
     USER_KEY: 'mw_user_v2',
+    MAX_PHOTOS: 10,
+    MAX_FILE_SIZE_BYTES: 5 * 1024 * 1024,
+    ALLOWED_IMAGE_TYPES: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
     CATEGORIES: [
       'Travel',
       'Everyday',

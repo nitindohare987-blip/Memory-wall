@@ -11,7 +11,7 @@ const {
 } = require('../controllers/memoryController');
 const { getComments, addComment } = require('../controllers/commentController');
 const { protect, optionalAuth } = require('../middleware/authMiddleware');
-const { upload } = require('../middleware/uploadMiddleware');
+const { uploadMemoryImages } = require('../middleware/uploadMiddleware');
 const validate = require('../middleware/validateMiddleware');
 const {
   createMemoryRules,
@@ -24,12 +24,12 @@ const {
 router.get('/public', optionalAuth, getPublicMemories);
 router.get('/mine', protect, getMyMemories);
 
-// Create memory
-router.post('/', protect, upload.single('image'), createMemoryRules, validate, createMemory);
+// Create memory (supports up to 10 photos via "images" or legacy single "image")
+router.post('/', protect, uploadMemoryImages, createMemoryRules, validate, createMemory);
 
 // Single memory operations
 router.get('/:id', optionalAuth, mongoIdParam('id'), validate, getMemoryById);
-router.put('/:id', protect, upload.single('image'), updateMemoryRules, validate, updateMemory);
+router.put('/:id', protect, uploadMemoryImages, updateMemoryRules, validate, updateMemory);
 router.delete('/:id', protect, mongoIdParam('id'), validate, deleteMemory);
 
 // Likes
